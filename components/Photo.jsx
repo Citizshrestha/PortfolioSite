@@ -53,10 +53,11 @@ const Photo = () => {
         >
           <Image
             src="/assets/citiz.png"
-            priority
+            preload
             quality={100}
             fill
-            alt=""
+            sizes="(min-width: 1280px) 498px, 298px"
+            alt="Citiz Shrestha"
             className="object-cover rounded-full"
           />
         </motion.div>
