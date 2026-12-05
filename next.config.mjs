@@ -13,10 +13,11 @@ const nextConfig = {
       },
     ];
   },
-  // Optimize images and videos
+  // Only local images are used, so no remote hosts are allowed.
+  // To load external images later, add a strict images.remotePatterns entry.
   images: {
-    domains: ['res.cloudinary.com'],
     formats: ['image/webp', 'image/avif'],
+    qualities: [75, 100], // 100 is used by the hero photo (components/Photo.jsx)
   },
   // Increase body size limit for large files
   experimental: {

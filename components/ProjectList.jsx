@@ -11,6 +11,7 @@ const TECH_TERMS = [
   "HTML", "CSS", "JavaScript", "Locomotive JS", "Supabase", "PostgreSQL", "JWT",
   "Next.js", "Vite", "Socket.IO", "Stripe", "Cloudinary", "Docker", "Google OAuth",
   "Framer Motion", "Python", "Java", "MySQL", "Redis", "REST API",
+  "Android", "Retrofit", "Firebase Cloud Messaging", "Recharts",
 ];
 // Longest first so "Tailwind CSS" wins over "CSS". (?!\w) instead of a trailing \b so terms ending in "." or "O" still match.
 const TECH_RE = new RegExp(
