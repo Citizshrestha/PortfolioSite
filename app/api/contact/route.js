@@ -1,9 +1,15 @@
 import { NextResponse } from "next/server";
-import nodemailer from "nodemailer";
+
+const esc = (s) =>
+  String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export async function POST(request) {
   try {
-    const { name, email, subject, message } = await request.json();
+    const body = await request.json();
+    const { email } = body;
+    const [name, subject, message] = [body.name, body.subject, body.message].map(
+      (v) => v && esc(v)
+    );
 
     // Validation
     if (!name || !email || !subject || !message) {
@@ -13,29 +19,18 @@ export async function POST(request) {
       );
     }
 
-    // Create a transporter using Brevo SMTP
-    const transporter = nodemailer.createTransport({
-      host: 'smtp-relay.brevo.com',
-      port: 587,
-      secure: false,
-      requireTLS: true,
-      auth: {
-        user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASSWORD,
-      },
-    });
-
-    // Email content to send to you
-    const mailOptions = {
-      from: process.env.SENDER_EMAIL,
-      to: process.env.SUPPORT_EMAIL || "citizshresthaa@gmail.com",
-      subject: `Portfolio Contact: ${subject}`,
-      html: `
+    // Brevo transactional email API (an API key is not a valid SMTP password)
+    const payload = {
+      sender: { email: process.env.SENDER_EMAIL },
+      to: [{ email: process.env.SUPPORT_EMAIL || "citizshresthaa@gmail.com" }],
+      replyTo: { email },
+      subject: `Portfolio Contact: ${body.subject}`,
+      htmlContent: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
           <h2 style="color: #0eb974;">New Contact Form Submission</h2>
           <div style="background-color: #f5f5f5; padding: 20px; border-radius: 8px; margin: 20px 0;">
             <p style="margin: 10px 0;"><strong>Name:</strong> ${name}</p>
-            <p style="margin: 10px 0;"><strong>Email:</strong> ${email}</p>
+            <p style="margin: 10px 0;"><strong>Email:</strong> ${esc(email)}</p>
             <p style="margin: 10px 0;"><strong>Subject:</strong> ${subject}</p>
           </div>
           <div style="background-color: #ffffff; padding: 20px; border-left: 4px solid #0eb974; margin: 20px 0;">
@@ -48,11 +43,21 @@ export async function POST(request) {
           </p>
         </div>
       `,
-      replyTo: email,
     };
 
-    // Send email
-    await transporter.sendMail(mailOptions);
+    const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: {
+        "api-key": process.env.BREVO_API_KEY || process.env.SMTP_PASSWORD,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      const err = new Error(`Brevo API ${res.status}`);
+      err.response = await res.text();
+      throw err;
+    }
 
     return NextResponse.json(
       { message: "Email sent successfully" },
